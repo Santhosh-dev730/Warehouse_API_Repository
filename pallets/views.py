@@ -15,18 +15,21 @@ class LoadPalletView(APIView):
     permission_classes = [IsTechnicianOrAdmin]
 
     def post(self, request):
+        # 1. Read input values from the request
         pallet_number = str(request.data.get('pallet_number', '')).strip()
         barcode = str(request.data.get('barcode', '')).strip()
         item_name = str(request.data.get('item_name', '')).strip()
         location_code = str(request.data.get('location_code', '')).strip().upper()
         quantity_raw = request.data.get('quantity')
 
-        if not pallet_number or not barcode or not item_name or not location_code:
+        # 2. Check that all text fields are filled
+        if pallet_number == '' or barcode == '' or item_name == '' or location_code == '':
             return Response(
                 {'detail': 'All fields (pallet_number, barcode, item_name, quantity, location_code) are required.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # 3. Check that quantity is a positive whole number
         try:
             quantity = int(quantity_raw)
         except (TypeError, ValueError):
@@ -41,9 +44,10 @@ class LoadPalletView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # 4. Save the pallet inside a database transaction
         with transaction.atomic():
             try:
-                location = Location.objects.select_for_update().get(code=location_code)
+                location = Location.objects.get(code=location_code)
             except Location.DoesNotExist:
                 return Response(
                     {'detail': f'Location {location_code} does not exist.'},
@@ -63,7 +67,8 @@ class LoadPalletView(APIView):
                     status=status.HTTP_409_CONFLICT,
                 )
 
-            if Pallet.objects.filter(pallet_number=pallet_number).exists():
+            duplicate_pallet = Pallet.objects.filter(pallet_number=pallet_number).first()
+            if duplicate_pallet is not None:
                 return Response(
                     {'detail': f'Pallet number {pallet_number} already exists.'},
                     status=status.HTTP_409_CONFLICT,
@@ -94,16 +99,18 @@ class UnloadPalletView(APIView):
     permission_classes = [IsTechnicianOrAdmin]
 
     def post(self, request):
+        # 1. Read the location code
         location_code = str(request.data.get('location_code', '')).strip().upper()
-        if not location_code:
+        if location_code == '':
             return Response(
                 {'detail': 'location_code is required.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # 2. Find the location and remove its pallet inside a transaction
         with transaction.atomic():
             try:
-                location = Location.objects.select_for_update().get(code=location_code)
+                location = Location.objects.get(code=location_code)
             except Location.DoesNotExist:
                 return Response(
                     {'detail': f'Location {location_code} does not exist.'},
