@@ -14,15 +14,8 @@ class LoginView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        username = request.data.get('username')
-        if username is None:
-            username = ''
-        username = str(username)
-
-        password = request.data.get('password')
-        if password is None:
-            password = ''
-        password = str(password)
+        username = str(request.data.get('username', ''))
+        password = str(request.data.get('password', ''))
 
         if username == '' or password == '':
             return Response(

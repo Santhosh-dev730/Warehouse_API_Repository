@@ -8,15 +8,4 @@ class PalletSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Pallet
-        fields = [
-            'id',
-            'pallet_number',
-            'barcode',
-            'item_name',
-            'quantity',
-            'location_code',
-            'status',
-            'loaded_by',
-            'loaded_at',
-            'unloaded_at',
-        ]
+        fields = ['id','pallet_number','barcode','item_name','quantity','location_code','status','loaded_by','loaded_at','unloaded_at',]

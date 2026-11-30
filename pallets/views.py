@@ -15,21 +15,20 @@ class LoadPalletView(APIView):
     permission_classes = [IsTechnicianOrAdmin]
 
     def post(self, request):
-        # 1. Read input values from the request
+        #
         pallet_number = str(request.data.get('pallet_number', '')).strip()
         barcode = str(request.data.get('barcode', '')).strip()
         item_name = str(request.data.get('item_name', '')).strip()
-        location_code = str(request.data.get('location_code', '')).strip().upper()
+        location_code = str(request.data.get('location_code', '')).strip()
         quantity_raw = request.data.get('quantity')
 
-        # 2. Check that all text fields are filled
+    
         if pallet_number == '' or barcode == '' or item_name == '' or location_code == '':
             return Response(
                 {'detail': 'All fields (pallet_number, barcode, item_name, quantity, location_code) are required.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # 3. Check that quantity is a positive whole number
         try:
             quantity = int(quantity_raw)
         except (TypeError, ValueError):
@@ -44,7 +43,7 @@ class LoadPalletView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # 4. Save the pallet inside a database transaction
+        
         with transaction.atomic():
             try:
                 location = Location.objects.get(code=location_code)
